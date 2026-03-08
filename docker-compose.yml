@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: KHAJA786
+      POSTGRES_DB: ecommerce
+    ports:
+      - '5433:5432'
+    volumes:
+      - ./prisma/seed-data:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d ecommerce"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://user:KHAJA786@db:5432/ecommerce?schema=public
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=vvOynOFOyYWPgJflrKGSseIgpISfg6OGPhXSNON2JlA=
+      - GITHUB_ID=Ov23liCTir3aF3iYChzl
+      - GITHUB_SECRET=0ca89d8e929da75cdd134c2fc6109a2b8be02c8b
+    command: sh -c "npx prisma db push && node prisma/seed.js && npm run dev"
